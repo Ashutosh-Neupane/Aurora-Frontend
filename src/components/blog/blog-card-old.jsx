@@ -22,7 +22,7 @@ export const BlogCardList = ({ articles, className }) => {
           href={article.link ?? "/404"}
           className="
           flex
-          w-[278px]
+          w-69.5
           cursor-pointer
           flex-col
           overflow-hidden
@@ -49,7 +49,7 @@ export const BlogCardList = ({ articles, className }) => {
             }}
             src={article.thumbnail ?? article.image}
             alt="Article logo"
-            className="drag-none h-[164px] w-full object-cover"
+            className="drag-none h-41 w-full object-cover"
           />
           <div className="flex grow flex-col p-5">
             <p

@@ -1,12 +1,52 @@
 "use client";
-import React, { useState } from "react";
+
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { services } from "@/lib/constants";
 import Link from "next/link";
+import { auroraCall } from "@/lib/aurora";
+import { Loader2, AlertTriangle } from "lucide-react";
+
+export interface Service {
+  slug: string;
+  service_name: string;
+  category: string; // commercial | hospitality | healthcare | residential | specialized
+  price: number;
+  image: string;
+  description: string;
+  uom?: string;
+}
+
 type FilterType = "all" | "commercial" | "residential" | "specialized" | "healthcare" | "hospitality";
 
-const Services: React.FC = () => {
+const Services: React.FC<{ initialServices?: Service[] }> = ({ initialServices }) => {
+  const [services, setServices] = useState<Service[]>(initialServices || []);
+  const [loading, setLoading] = useState(!initialServices);
+  const [error, setError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+
+  useEffect(() => {
+    if (initialServices) {
+      setServices(initialServices);
+      setLoading(false);
+      return;
+    }
+    async function loadServices() {
+      try {
+        const res = await auroraCall<{ services: Service[] }>("get_services");
+        if (res && res.services) {
+          setServices(res.services);
+        } else {
+          throw new Error("Invalid response format: 'services' key not found.");
+        }
+      } catch (err: any) {
+        console.error("Failed to load services:", err);
+        setError(err.message || "Failed to fetch services list from backend.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadServices();
+  }, [initialServices]);
 
   const filteredServices =
     activeFilter === "all"
@@ -21,6 +61,27 @@ const Services: React.FC = () => {
     healthcare: services.filter((s) => s.category === "healthcare").length,
     hospitality: services.filter((s) => s.category === "hospitality").length,
   };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 space-y-4">
+        <Loader2 className="h-10 w-10 animate-spin text-[#018D43]" />
+        <p className="text-gray-500 text-sm">Loading cleaning services...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-red-50 border border-red-200 rounded-3xl text-center space-y-4">
+        <AlertTriangle className="h-12 w-12 text-red-500 mx-auto" />
+        <div>
+          <h3 className="text-lg font-bold text-red-800">Failed to Load Services</h3>
+          <p className="text-sm text-red-600 mt-2">{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section className="py-16">
@@ -107,68 +168,79 @@ const Services: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredServices.map((service) => (
-            <Link
-              key={service.slug}
-              href={`/service/${service.slug}`}
-              className="group bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 block focus:outline-none focus:ring-2 focus:ring-emerald-600"
-              tabIndex={0}
-            >
-              <div className="relative h-64">
-                <Image
-                  src={service.image}
-                  alt={service.service_name}
-                  fill
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute top-4 left-4">
-                  <div className="bg-white p-3 rounded-full">
-                    <svg
-                      className="w-6 h-6 text-blue-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                      />
-                    </svg>
+        {filteredServices.length === 0 ? (
+          <div className="text-center text-gray-500 py-12">
+            No services found matching this category.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredServices.map((service) => (
+              <Link
+                key={service.slug}
+                href={`/service/${service.slug}`}
+                className="group bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 block focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                tabIndex={0}
+              >
+                <div className="relative h-64">
+                  <Image
+                    src={service.image || "/logo.png"}
+                    alt={service.service_name}
+                    fill
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute top-4 left-4">
+                    <div className="bg-white p-3 rounded-full shadow-md">
+                      <svg
+                        className="w-6 h-6 text-blue-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                        />
+                      </svg>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="p-6">
-                <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-700 transition-colors">
-                  {service.service_name}
-                </h3>
-                <p className="text-[#007436] font-medium mb-4 line-clamp-3">
-                  {service.description}
-                </p>
-                <div className="flex justify-between items-center">
-                  <span className="inline-flex items-center gap-2 text-emerald-700 font-medium group-hover:underline">
-                    View Details
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </span>
+                <div className="p-6">
+                  <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-700 transition-colors">
+                    {service.service_name}
+                  </h3>
+                  <p className="text-gray-600 font-medium mb-4 line-clamp-3">
+                    {service.description}
+                  </p>
+                  <div className="flex justify-between items-center">
+                    {service.price && (
+                      <span className="text-sm font-extrabold text-[#018D43] bg-emerald-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                        From ${service.price.toFixed(2)}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-2 text-emerald-700 font-medium group-hover:underline ml-auto">
+                      View Details
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

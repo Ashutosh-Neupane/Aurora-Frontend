@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { services } from "@/lib/constants";
+import { AuroraServiceSummary } from "@/lib/aurora-services";
 
 interface ServiceSidebarProps {
   contact: {
@@ -13,13 +13,19 @@ interface ServiceSidebarProps {
   };
   region: string;
   currentService: string;
+  services: AuroraServiceSummary[];
 }
 
 export default function ServiceSidebar({
   contact,
   region,
   currentService,
+  services,
 }: ServiceSidebarProps) {
+  const relatedServices = services.filter(
+    (service) => service.slug !== currentService
+  );
+
   return (
     <div className="lg:w-1/3 space-y-8">
       <motion.div
@@ -30,9 +36,7 @@ export default function ServiceSidebar({
       >
         <h3 className="text-xl font-semibold mb-6">Choose Any Service</h3>
         <div className="space-y-4">
-          {services
-            .filter((service) => service.slug !== currentService)
-            .map((service) => (
+          {relatedServices.map((service) => (
               <Link
                 key={service.slug}
                 href={`/service/${service.slug}`}

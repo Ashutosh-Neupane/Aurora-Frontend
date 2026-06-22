@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import Services from "@/components/Services";
+import Services, { Service } from "@/components/Services";
+import { auroraCall } from "@/lib/aurora";
 
 export const metadata: Metadata = {
   title: "Our Services | Aurora Clean Services Sydney",
@@ -35,10 +36,22 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ServicesPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ServicesPage() {
+  let services: Service[] = [];
+  try {
+    const res = await auroraCall<{ services: Service[] }>("get_services");
+    if (res && res.services) {
+      services = res.services;
+    }
+  } catch (err) {
+    console.error("Failed to fetch services server-side:", err);
+  }
+
   return (
-    <main className="pt-20  bg-gradient-to-br from-blue-50 to-green-50">
-      <Services />
+    <main className="pt-20 bg-gradient-to-br from-blue-50 to-green-50">
+      <Services initialServices={services} />
     </main>
   );
 }

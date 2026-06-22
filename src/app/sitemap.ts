@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next";
-import { services } from "@/lib/constants";
 import staticBlogs from "@/lib/staticBlogs";
+import { getAuroraServices } from "@/lib/aurora-services";
 
 // Helper function to fetch all blog posts from API
 async function getAllBlogPosts() {
@@ -107,7 +107,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         },
     ];
 
-    // Generate service pages dynamically from constants
+    // Generate service pages dynamically only when the backend is configured.
+    const services =
+        process.env.NEXT_PUBLIC_AURORA_API_URL ||
+        process.env.NEXT_PUBLIC_AURORA_BACKEND_URL ||
+        process.env.AURORA_API_URL
+            ? await getAuroraServices()
+            : [];
     const servicePages: MetadataRoute.Sitemap = services.map((service) => ({
         url: `${baseUrl}/service/${service.slug}`,
         lastModified: new Date(),

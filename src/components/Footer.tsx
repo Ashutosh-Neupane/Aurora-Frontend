@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Facebook, Instagram, Youtube, Mail, Phone } from "lucide-react";
 import { BackgroundBeams } from "./ui/background-beams";
 import { TikTokIcon } from "@/components/ui/icons/TikTok";
-import { YetiLabsIcon } from "./ui/icons/YetiLabs";
+// import { YetiLabsIcon } from "./ui/icons/YetiLabs";
 
 const footerLinks = {
   about: [
@@ -223,11 +223,11 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 mt-16 pt-8 border-t border-white/10 relative z-20">
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-400">
           <p className="text-xs flex items-center gap-2 flex-wrap">
-            © 2025 Aurora Cleaning Services. DEVELOPED IN PARTNERSHIP WITH{" "}
-            <Link href="https://theyetilabs.com" target="_blank">
+            © 2025 Aurora Cleaning Services.
+            {/* <Link href="https://they" target="_blank">
               YETI LABS
             </Link>
-            <YetiLabsIcon />{" "}
+            <YetiLabsIcon />{" "} */}
           </p>
           <div className="flex gap-4">
             <Link href="/privacy-policy" className="hover:text-white">

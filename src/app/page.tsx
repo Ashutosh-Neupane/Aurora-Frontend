@@ -8,8 +8,13 @@ import { Sparkles, Cog, Cuboid, Hand } from "lucide-react";
 import CleaningServices from "@/components/CleaningServices";
 import InfiniteTestimonials from "@/components/InfiniteTestimonials";
 import QuickAndEasy from "@/components/QuickAndEasy";
+import { getAuroraServices } from "@/lib/aurora-services";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const services = await getAuroraServices();
+
   return (
     <main className="gradient min-h-screen relative overflow-hidden">
       <div className="relative">
@@ -60,7 +65,7 @@ export default function Home() {
           />
         </div>
         <Testimonials />
-        <CleaningServices />
+        <CleaningServices services={services} />
         <InfiniteTestimonials />
         <QuickAndEasy />
         <Insights />
