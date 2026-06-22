@@ -4,18 +4,25 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { MessageCircle, Menu, X, ChevronDown } from "lucide-react";
-import { services } from "@/lib/constants";
+import { MessageCircle, Menu, X, ChevronDown, ShoppingCart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/store/useStore";
+import CartSheet from "@/components/cart/CartSheet";
+import { useCartStore } from "@/store/useCartStore";
+import {
+  AuroraServiceSummary,
+  getAuroraServices,
+} from "@/lib/aurora-services";
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
+  const [services, setServices] = useState<AuroraServiceSummary[]>([]);
   const router = useRouter();
-  const { openGetQuotes } = useStore();
+  const { openGetQuotes, openCart } = useStore();
+  const { cart, fetchCart } = useCartStore();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -24,6 +31,25 @@ const Navbar = () => {
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getAuroraServices()
+      .then((items) => {
+        if (mounted) {
+          setServices(items);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   return (
@@ -92,87 +118,39 @@ const Navbar = () => {
                 role="menu"
                 aria-label="Services submenu"
               >
-                {/* Map services into 3 columns, fill with dummy if less than 9 */}
-                {(() => {
-                  const columns = 3;
-                  const minItems = 6;
-                  const filledServices =
-                    services.length < minItems
-                      ? [
-                          ...services,
-                          ...Array.from(
-                            { length: minItems - services.length },
-                            (_, i) => ({
-                              slug: `dummy-${services.length + i + 1}`,
-                              service_name: `Dummy Service ${
-                                services.length + i + 1
-                              }`,
-                              category: "dummy",
-                              introduction: "This is a dummy service.",
-                              whats_included: [
-                                {
-                                  category: "General",
-                                  description: "Dummy description.",
-                                },
-                              ],
-                              service_area: {
-                                region: "Dummy Region",
-                                suburbs_count: 0,
-                                covered_areas: ["Dummy Area"],
-                              },
-                              contact: {
-                                phone: "0000000000",
-                                email: "dummy@example.com",
-                                website: "dummy.com",
-                                note: "Dummy note.",
-                              },
-                              faq: [
-                                {
-                                  question: "Dummy question?",
-                                  answer: "Dummy answer.",
-                                },
-                              ],
-                              why_choose_us: {
-                                highlights: ["Dummy highlight"],
-                                description: "Dummy why choose us.",
-                              },
-                              description: "Dummy service description.",
-                              image: "/images/Services/dummy.png",
-                            })
-                          ),
-                        ]
-                      : services;
-                  const colLength = Math.ceil(filledServices.length / columns);
-                  const serviceColumns = Array.from(
-                    { length: columns },
-                    (_, i) =>
-                      filledServices.slice(i * colLength, (i + 1) * colLength)
-                  );
-                  return (
-                    <div className="flex gap-16">
-                      {serviceColumns.map((col, idx) => (
+                {services.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-gray-200 px-6 py-8 text-sm text-gray-500">
+                    No services are available yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-8">
+                    {Array.from({
+                      length: Math.ceil(services.length / 3),
+                    }).map((_, columnIndex) => {
+                      const columnServices = services.slice(
+                        columnIndex * Math.ceil(services.length / 3),
+                        (columnIndex + 1) * Math.ceil(services.length / 3)
+                      );
+
+                      return (
                         <div
-                          key={idx}
-                          className="flex flex-col min-w-[180px] gap-3"
+                          key={columnIndex}
+                          className="flex min-w-[180px] flex-col gap-3"
                         >
-                          {col.map((item) => (
+                          {columnServices.map((item) => (
                             <Link
                               key={item.slug}
-                              href={
-                                item.slug.startsWith("dummy-")
-                                  ? "#"
-                                  : `/service/${item.slug}`
-                              }
-                              className="text-gray-700 text-sm hover:text-black font-bold transition-colors"
+                              href={`/service/${item.slug}`}
+                              className="text-sm font-bold text-gray-700 transition-colors hover:text-black"
                             >
                               {item.service_name}
                             </Link>
                           ))}
                         </div>
-                      ))}
-                    </div>
-                  );
-                })()}
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -204,6 +182,21 @@ const Navbar = () => {
               <span className="text-black font-bold">Contact</span>
             </NavLink>
           </div>
+
+          {/* Cart Button */}
+          <Button
+            onClick={openCart}
+            variant="outline"
+            className="hidden md:flex px-5 py-4 rounded-full font-bold items-center gap-2 relative"
+          >
+            <ShoppingCart size={18} />
+            <span>Cart</span>
+            {cart.count > 0 && (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#018D43] text-[10px] font-bold text-white transition-all scale-100">
+                {cart.count}
+              </span>
+            )}
+          </Button>
 
           {/* Inquiry Button */}
           <Button
@@ -313,11 +306,27 @@ const Navbar = () => {
               </NavLink>
               <Button
                 onClick={() => {
+                  openCart();
+                  setIsMobileMenuOpen(false);
+                }}
+                variant="outline"
+                className="px-6 py-4 rounded-full font-sm transition-all flex items-center gap-2 font-bold justify-center mt-4"
+              >
+                <ShoppingCart size={18} />
+                <span>Cart</span>
+                {cart.count > 0 && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#018D43] text-[10px] font-bold text-white">
+                    {cart.count}
+                  </span>
+                )}
+              </Button>
+              <Button
+                onClick={() => {
                   openGetQuotes();
                   setIsMobileMenuOpen(false);
                 }}
                 className={cn(
-                  "px-6 py-4 rounded-full font-sm transition-all flex items-center gap-2 font-bold mt-4",
+                  "px-6 py-4 rounded-full font-sm transition-all flex items-center gap-2 font-bold",
                   scrolled
                     ? "bg-[#018D43] text-white hover:bg-[#363672]"
                     : "bg-[#018D43] text-white hover:bg-[#363672]"
@@ -332,28 +341,24 @@ const Navbar = () => {
 
       {/* Sticky Mobile Consultation Button */}
       <div className="md:hidden fixed bottom-0 left-0 right-0  z-50">
-        <a
-          onClick={() => openGetQuotes()}
-          target="_blank"
-          className="group flex items-center gap-2 bg-gradient-to-r from-[#018D43] to-transparent hover:bg-[#0099db] text-white px-6 py-3  text-sm font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
-        >
-          <MessageCircle className="w-5 h-5" />
-          <span>Get Quotes</span>
-          <svg
-            className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+        <div className="grid grid-cols-2">
+          <button
+            onClick={() => openCart()}
+            className="group flex items-center justify-center gap-2 bg-[#01301e] text-white px-6 py-3 text-sm font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </a>
+            <ShoppingCart className="w-5 h-5" />
+            <span>Cart</span>
+          </button>
+          <button
+            onClick={() => openGetQuotes()}
+            className="group flex items-center justify-center gap-2 bg-gradient-to-r from-[#018D43] to-transparent hover:bg-[#0099db] text-white px-6 py-3  text-sm font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
+          >
+            <MessageCircle className="w-5 h-5" />
+            <span>Get Quotes</span>
+          </button>
+        </div>
       </div>
+      <CartSheet />
     </nav>
   );
 };
