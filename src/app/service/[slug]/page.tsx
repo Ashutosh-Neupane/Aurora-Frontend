@@ -1,66 +1,40 @@
-"use client";
-
-import { services } from "@/lib/constants";
+import { notFound } from "next/navigation";
 import ServiceHero from "@/components/service/ServiceHero";
 import TaskList from "@/components/service/TaskList";
 import ServiceSidebar from "@/components/service/ServiceSidebar";
-import { use } from "react";
-interface ServiceType {
-  slug: string;
-  service_name: string;
-  introduction: string;
-  whats_included: Array<{
-    category: string;
-    description: string;
-  }>;
-  included_description: string;
-  service_area: {
-    region: string;
-    suburbs_count: number;
-    covered_areas: string[];
-  };
-  contact: {
-    phone: string;
-    email: string;
-    website: string;
-    note: string;
-  };
-  faq: Array<{
-    question: string;
-    answer: string;
-  }>;
-  why_choose_us: {
-    highlights: string[];
-    description: string;
-  };
-  image: string;
+import AddToCartButton from "@/components/cart/AddToCartButton";
+import {
+  AuroraServiceDetail,
+  getAuroraService,
+  getAuroraServices,
+} from "@/lib/aurora-services";
+
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams() {
+  return [];
 }
 
-export default function ServicePage({
+export default async function ServicePage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = use(params);
-  const service = services.find(
-    (s: ServiceType) => s.slug === slug
-  ) as ServiceType;
+  const { slug } = await params;
+  const service = (await getAuroraService(slug)) as AuroraServiceDetail | null;
+  const relatedServices = await getAuroraServices();
 
   if (!service) {
-    return (
-      <div className="min-h-screen bg-gray-50 mt-40">
-        <h1 className="text-4xl font-bold text-gray-900 mb-8 text-center">
-          Service not found
-        </h1>
-      </div>
-    );
+    notFound();
   }
+
+  const servicePrice = service.price ?? 0;
 
   return (
     <div className="min-h-screen bg-gray-50 mt-20">
       <ServiceHero
         serviceName={service.service_name}
-        introduction={service.introduction}
+        introduction={service.introduction ?? ""}
         image={service.image}
       />
 
@@ -72,16 +46,28 @@ export default function ServicePage({
               {service.service_name}
             </h2>
 
+            <div className="mb-8 flex flex-wrap items-center gap-4">
+              <span className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-700">
+                From ${servicePrice.toFixed(2)} / {service.uom || "Sq Meter"}
+              </span>
+              <AddToCartButton
+                itemCode={service.slug}
+                label="Add Service to Cart"
+                className="bg-[#018D43] text-white hover:bg-[#007436]"
+              />
+            </div>
+
             <p className="text-gray-600 mb-12">
-              {service.why_choose_us.description}
+              {service.why_choose_us?.description}
             </p>
 
             <TaskList
               tasks={service.whats_included}
-              included_description={service.included_description}
+              included_description={(service as any).included_description ?? ""}
             />
 
             {/* Highlights Section */}
+            {service.why_choose_us?.highlights && service.why_choose_us.highlights.length > 0 && (
             <div className="mt-12 bg-white rounded-lg p-8 shadow-lg">
               <h3 className="text-2xl font-bold text-gray-900 mb-6">
                 Why Choose Us
@@ -105,8 +91,10 @@ export default function ServicePage({
                 ))}
               </div>
             </div>
+            )}
 
             {/* Service Area Section */}
+            {service.service_area && (
             <div className="mt-12 bg-white rounded-lg p-8 shadow-lg">
               <h3 className="text-2xl font-bold text-gray-900 mb-6">
                 Service Area
@@ -123,8 +111,10 @@ export default function ServicePage({
                 ))}
               </div>
             </div>
+            )}
 
             {/* FAQ Section */}
+            {service.faq && service.faq.length > 0 && (
             <div className="mt-12 bg-white rounded-lg p-8 shadow-lg">
               <h3 className="text-2xl font-bold text-gray-900 mb-6">
                 Frequently Asked Questions
@@ -143,13 +133,15 @@ export default function ServicePage({
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {/* Sidebar */}
           <ServiceSidebar
-            contact={service.contact}
-            region={service.service_area.region}
+            contact={service.contact ?? { phone: "", email: "", website: "", note: "" }}
+            region={service.service_area?.region ?? ""}
             currentService={service.slug}
+            services={relatedServices}
           />
         </div>
       </div>
